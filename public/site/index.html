@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Trophy Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a1224">
+<style>
+:root{color-scheme:dark;--bg:#0a1224;--card:#131d36;--card2:#1b2848;--ink:#f2f5fb;--mute:#8d9bb8;--line:#25335a;--blue:#0070d1;--blue2:#3b9bff;--bronze:#d98a48;--silver:#c3ccd6;--gold:#f2bb3c;--plat:#7fd6f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",Roboto,system-ui,sans-serif}
+.wrap{max-width:600px;margin:0 auto;padding:16px 16px 40px}h1{font-size:26px;margin:6px 0 14px}h2{font-size:17px;margin:22px 0 8px}
+.mute{color:var(--mute);font-size:13px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tile{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:0;color:inherit;font:inherit;border-radius:16px;padding:12px;margin:10px 0;cursor:pointer}
+.cv{width:60px;height:60px;border-radius:12px;flex:none;background:var(--card2);object-fit:cover}
+.b{flex:1;min-width:0}.t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bar{height:5px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue2)}
+.pct{font-weight:700;color:var(--blue2)}
+.dots{display:flex;gap:12px;margin-top:6px;font-weight:700;font-size:14px}.dots span{display:flex;align-items:center;gap:5px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}.bronze{background:var(--bronze)}.silver{background:var(--silver)}.gold{background:var(--gold)}.platinum{background:var(--plat);border-radius:3px;transform:rotate(45deg) scale(.85)}
+.banner{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0a3d7a,#0070d1);border-radius:20px;padding:14px}.banner .cv{width:84px;height:84px}
+.tr{background:var(--card);border-radius:14px;padding:12px;margin:8px 0}.tr.got{opacity:.6}
+.tr .h{display:flex;gap:10px;align-items:flex-start}.tr .dot{margin-top:6px;flex:none}
+.chk{margin-left:auto;color:var(--blue2);font-weight:700;font-size:13px;white-space:nowrap}
+.btn{display:inline-block;font:inherit;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:999px;padding:10px 18px;text-decoration:none;cursor:pointer;min-height:42px}
+.btn.ghost{background:transparent;border:1.5px solid var(--blue2);color:var(--blue2)}.btn.sm{padding:6px 14px;min-height:0;font-size:14px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
+.seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;background:var(--card2);color:var(--ink);border:2px solid transparent;border-radius:10px;padding:9px 2px;font-weight:700}.seg .on{border-color:var(--blue2)}
+.guide{background:var(--card2);border-radius:12px;padding:12px;margin-top:10px}.body{white-space:pre-wrap;line-height:1.6;margin-top:10px}
+.err{color:#ff8a8a;margin-top:10px}ol{padding-left:20px;color:var(--mute)}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+var app=document.getElementById("app"),games=[],prog=null,connected=false,game=null,pg=null,filter="all",openT={};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function norm(s){return String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")}
+function $(i){return document.getElementById(i)}
+function api(p,o){return fetch(p,o).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||"Request failed");e.status=r.status;throw e}return j})})}
+function dots(c){return'<div class="dots">'+["platinum","gold","silver","bronze"].map(function(k){return'<span><i class="dot '+k+'"></i>'+(c[k]||0)+'</span>'}).join("")+'</div>'}
+function home(){game=null;app.innerHTML='<h1>Games</h1><p class="mute">Loading…</p>';
+ Promise.all([api("/api/catalog"),api("/api/progress").then(function(r){connected=true;return r.titles}).catch(function(){connected=false;return null})]).then(function(r){games=r[0].games;prog=r[1];draw()}).catch(function(e){app.innerHTML='<h1>Games</h1><div class="err">'+esc(e.message)+'</div>'})}
+function draw(){var h='<div class="top"><h1>Games</h1>'+(connected?'<button class="btn ghost sm" id="lo">Disconnect PSN</button>':'<button class="btn sm" id="cn">Connect PSN</button>')+'</div>';
+ h+=games.map(function(g,i){var p=prog?prog[norm(g.name)]:undefined,n=0;for(var k in g.counts)n+=g.counts[k];
+  return'<button class="tile" data-i="'+i+'"><img class="cv" src="'+esc(g.image)+'" alt=""><div class="b"><span class="t">'+esc(g.name)+'</span><span class="mute">'+n+' trophies'+(g.guides?' · '+g.guides+' guides':'')+'</span>'+(p!=null?'<div class="bar"><i style="width:'+p+'%"></i></div>':'')+'</div>'+(p!=null?'<span class="pct">'+p+'%</span>':'')+'</button>'}).join("")||'<p class="mute">No games have been added yet.</p>';
+ app.innerHTML=h;
+ if($("cn"))$("cn").onclick=function(){login()};
+ if($("lo"))$("lo").onclick=function(){api("/api/logout",{method:"POST"}).then(home)};
+ document.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){openGame(games[b.dataset.i])}})}
+function login(msg){app.innerHTML='<button class="btn ghost sm" id="bk">Back</button><h1 style="margin-top:14px">Connect PSN</h1><div class="card"><ol><li>Sign in at playstation.com in your browser.</li><li>Open <a style="color:var(--blue2)" target="_blank" rel="noopener" href="https://ca.account.sony.com/api/v1/ssocookie">this page</a> and copy the 64-character npsso value.</li><li>Paste it below.</li></ol><input id="np" placeholder="npsso code" autocomplete="off" style="margin-bottom:12px"><button class="btn" id="go">Connect</button><div class="err" id="er">'+esc(msg||"")+'</div><p class="mute">Your code is used once to sign in. The server does not store it.</p></div>';
+ $("bk").onclick=home;$("go").onclick=function(){var b=this;b.disabled=true;api("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({npsso:$("np").value})}).then(home).catch(function(e){b.disabled=false;$("er").textContent=e.message})}}
+function openGame(g){app.innerHTML='<p class="mute">Loading…</p>';filter="all";openT={};pg=null;
+ api("/api/catalog/"+g.id).then(function(full){game=full;if(!connected)return null;return api("/api/progress/"+g.id).catch(function(e){if(e.status===401){connected=false}return null})}).then(function(p){pg=p&&p.owned?p:null;show()}).catch(function(e){app.innerHTML='<button class="btn ghost sm" id="bk">Back</button><div class="err">'+esc(e.message)+'</div>';$("bk").onclick=home})}
+function show(){var g=game,c={},got=0,E=pg?new Set(pg.earned):null;
+ g.trophies.forEach(function(t){c[t.tier]=(c[t.tier]||0)+1;if(E&&E.has(norm(t.name)))got++});
+ var h='<button class="btn ghost sm" id="bk" style="margin-bottom:12px">Back</button><div class="banner"><img class="cv" src="'+esc(g.image)+'" alt=""><div><b style="font-size:20px">'+esc(g.name)+'</b>'+dots(c)+(pg?'<div class="mute" style="color:#cfe4ff">'+got+' of '+g.trophies.length+' earned</div>':(connected?'<div class="mute" style="color:#cfe4ff">Not found on your account</div>':''))+'</div></div>';
+ if(pg)h+='<div class="seg">'+[["all","All"],["missing","Missing"],["earned","Earned"]].map(function(f){return'<button data-f="'+f[0]+'" class="'+(filter===f[0]?"on":"")+'">'+f[1]+'</button>'}).join("")+'</div>';
+ ["platinum","gold","silver","bronze"].forEach(function(tier){var L=g.trophies.filter(function(t){return t.tier===tier&&(!pg||filter==="all"||(filter==="earned")===E.has(norm(t.name)))});if(!L.length)return;
+  h+='<h2>'+tier[0].toUpperCase()+tier.slice(1)+'</h2>';
+  L.forEach(function(t){var e=E&&E.has(norm(t.name)),x=t.guide;
+   h+='<div class="tr'+(e?" got":"")+'"><div class="h"><i class="dot '+tier+'"></i><div><b>'+esc(t.name)+'</b>'+(t.detail?'<div class="mute">'+esc(t.detail)+'</div>':"")+'</div>'+(e?'<span class="chk">Earned</span>':"")+'</div>';
+   if(x){h+='<div style="margin-top:8px"><button class="btn sm" data-g="'+t.id+'">'+(openT[t.id]?"Hide guide":"Show guide")+'</button></div>';
+    if(openT[t.id])h+='<div class="guide"><span class="mute">Guide by <b style="color:var(--ink)">'+esc(x.credit)+'</b> · '+esc(x.source)+'</span>'+(x.link?' <a class="btn ghost sm" style="margin-left:6px" target="_blank" rel="noopener" href="'+esc(x.link)+'">View original</a>':'')+'<div class="body">'+esc(x.body)+'</div></div>'}
+   h+='</div>'})});
+ app.innerHTML=h;$("bk").onclick=home;
+ document.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){filter=b.dataset.f;show()}});
+ document.querySelectorAll("[data-g]").forEach(function(b){b.onclick=function(){openT[b.dataset.g]=!openT[b.dataset.g];show()}})}
+home();
+</script></body></html>
